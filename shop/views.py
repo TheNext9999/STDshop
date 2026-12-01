@@ -178,8 +178,22 @@ def register(request):
         if form.is_valid():
             form.save()
             return redirect('login')
-    context = {'form': form, 'active_tab': 'register'}
+    context = {'form': form, 'active_tab': 'register', 'google_ready': _google_login_ready()}
     return render(request, 'shop/account/auth.html', context)
+
+
+def _google_login_ready():
+    """Nút "Đăng nhập bằng Google" chỉ chuyển sang Google khi đã khai báo Client ID + Secret:
+    trong file .env (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) hoặc trong Django admin ->
+    Social applications. Chưa khai báo thì giao diện báo rõ thay vì đưa người dùng tới trang lỗi của Google."""
+    app = ((getattr(settings, 'SOCIALACCOUNT_PROVIDERS', None) or {}).get('google') or {}).get('APP') or {}
+    if app.get('client_id') and app.get('secret'):
+        return True
+    try:
+        from allauth.socialaccount.models import SocialApp
+        return SocialApp.objects.filter(provider='google').exists()
+    except Exception:
+        return False
 
 
 # Tài khoản cũ chưa có email (VD tài khoản admin tạo bằng createsuperuser) vẫn đăng nhập được
@@ -229,7 +243,9 @@ def loginPage(request):
             login(request, user)
             return redirect('home')
         messages.info(request, 'Email hoặc mật khẩu không đúng')
-    return render(request, 'shop/account/auth.html', {'active_tab': 'login', 'login_email': login_email})
+    return render(request, 'shop/account/auth.html', {
+        'active_tab': 'login', 'login_email': login_email, 'google_ready': _google_login_ready(),
+    })
 
 
 def logoutPage(request):
