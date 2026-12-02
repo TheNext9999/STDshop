@@ -4,102 +4,210 @@
 {% block title %}STDShop - Đăng nhập / Đăng ký{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'css/auth.css' %}" />
+<link rel="stylesheet" href="{% static 'css/auth-page.css' %}" />
 {% endblock %}
 
 {% block content %}
-<div class="login-container">
-    <!-- Bên trái Logo -->
-    <div class="left-panel">
-        <div class="logo-box">
-            <img src="{% static 'css/pic/STDLogo2.png' %}" alt="STDShop Logo">
-            <h1>STDShop</h1>
-            <p>Nền tảng mua sắm dành riêng cho sinh viên<br>Trường Đại học Công Nghệ Đông Á</p>
+<div class="au-page">
+  <div class="au-card">
+
+    <!-- ============ BÊN TRÁI: THƯƠNG HIỆU ============ -->
+    <aside class="au-brand">
+      <span class="au-bubble au-bubble-1"></span>
+      <span class="au-bubble au-bubble-2"></span>
+      <div class="au-brand-inner">
+        <div class="au-logo"><img src="{% static 'css/pic/STDLogo2.png' %}" alt="STDShop"></div>
+        <h1>STDShop</h1>
+        <p class="au-tagline">Nền tảng mua sắm dành riêng cho sinh viên<br>Trường Đại học Công Nghệ Đông Á</p>
+
+        <ul class="au-perks">
+          <li><i class="fas fa-truck"></i><span><strong>Miễn phí vận chuyển</strong>Cho đơn hàng từ 200.000đ</span></li>
+          <li><i class="fas fa-undo-alt"></i><span><strong>Đổi trả dễ dàng</strong>Trong vòng 30 ngày</span></li>
+          <li><i class="fas fa-bolt"></i><span><strong>Flash Sale mỗi ngày</strong>Giá tốt dành cho sinh viên</span></li>
+          <li><i class="fas fa-recycle"></i><span><strong>STD Market</strong>Mua bán đồ cũ giữa sinh viên</span></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- ============ BÊN PHẢI: FORM ============ -->
+    <section class="au-panel">
+
+      <div class="au-tabs" role="tablist">
+        <button type="button" role="tab" id="tab-login"
+                class="au-tab {% if active_tab != 'register' %}active{% endif %}"
+                aria-selected="{% if active_tab != 'register' %}true{% else %}false{% endif %}">Đăng nhập</button>
+        <button type="button" role="tab" id="tab-register"
+                class="au-tab {% if active_tab == 'register' %}active{% endif %}"
+                aria-selected="{% if active_tab == 'register' %}true{% else %}false{% endif %}">Đăng ký</button>
+      </div>
+
+      <div class="au-head">
+        <h2 id="auTitle">{% if active_tab == 'register' %}Tạo tài khoản mới{% else %}Chào mừng trở lại{% endif %}</h2>
+        <p id="auSubtitle">{% if active_tab == 'register' %}Chỉ mất một phút để bắt đầu mua sắm với giá sinh viên{% else %}Đăng nhập để tiếp tục mua sắm cùng STDShop{% endif %}</p>
+      </div>
+
+      {% if messages %}
+      <div class="au-alerts" role="alert">
+        {% for message in messages %}
+        <div class="au-alert {% if message.tags == 'success' %}au-alert-success{% else %}au-alert-error{% endif %}">
+          <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i>
+          <span>{{ message }}</span>
         </div>
-    </div>
+        {% endfor %}
+      </div>
+      {% endif %}
 
-    <!-- Form -->
-    <div style="padding-left: 200px;">
-        <div class="form-panel">
-            <div class="tab-header">
-                <div class="tab {% if active_tab != 'register' %}active{% endif %}" id="tab-login">Đăng nhập</div>
-                <div class="tab {% if active_tab == 'register' %}active{% endif %}" id="tab-register">Đăng ký</div>
-            </div>
+      <!-- ===== Đăng nhập bằng Google ===== -->
+      <div class="au-social">
+        {% if google_ready %}
+        <a class="au-google" href="{% url 'google_login' %}?process=login">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span class="au-google-label">{% if active_tab == 'register' %}Đăng ký bằng Google{% else %}Đăng nhập bằng Google{% endif %}</span>
+        </a>
+        {% else %}
+        <button type="button" class="au-google" id="auGoogleOff">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+          </svg>
+          <span class="au-google-label">{% if active_tab == 'register' %}Đăng ký bằng Google{% else %}Đăng nhập bằng Google{% endif %}</span>
+        </button>
+        <p class="au-note" id="auGoogleNote" hidden>
+          <i class="fas fa-info-circle"></i>
+          Đăng nhập bằng Google chưa được cấu hình. Quản trị viên cần điền <code>GOOGLE_CLIENT_ID</code> và
+          <code>GOOGLE_CLIENT_SECRET</code> trong file <code>.env</code>.
+        </p>
+        {% endif %}
+      </div>
 
-            {% if messages %}
-                {% for message in messages %}
-                    <p style="color:#e74c3c; font-weight:600; margin-bottom:16px;">{{ message }}</p>
-                {% endfor %}
-            {% endif %}
+      <div class="au-divider"><span>hoặc dùng email</span></div>
 
-            <!-- ===== FORM ĐĂNG NHẬP ===== -->
-            <form id="form-login" method="post" action="{% url 'login' %}"
-                  style="{% if active_tab == 'register' %}display:none;{% endif %}">
-                {% csrf_token %}
-                <div class="form-group">
-                    <label>Email</label>
-                    <input type="text" name="email" inputmode="email" autocomplete="username"
-                           placeholder="Nhập email của bạn" value="{{ login_email|default:'' }}" required>
-                </div>
-                <div class="form-group">
-                    <label>Mật khẩu</label>
-                    <input type="password" name="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
-                </div>
-                <button type="submit" class="btn-login">ĐĂNG NHẬP</button>
-            </form>
+      <!-- ===== FORM ĐĂNG NHẬP ===== -->
+      <form id="form-login" class="au-form" method="post" action="{% url 'login' %}"
+            {% if active_tab == 'register' %}hidden{% endif %}>
+        {% csrf_token %}
 
-            <!-- ===== FORM ĐĂNG KÝ ===== -->
-            <form id="form-register" method="post" action="{% url 'register' %}"
-                  style="{% if active_tab != 'register' %}display:none;{% endif %}">
-                {% csrf_token %}
-
-                <div class="form-group">
-                    <label>Tên đăng nhập</label>
-                    <input type="text" name="username" placeholder="Đặt tên đăng nhập" required>
-                    {% if form.username.errors %}<p style="color:#e74c3c;font-size:.85rem;">{{ form.username.errors|striptags }}</p>{% endif %}
-                </div>
-                <div class="form-group">
-                    <label>Họ và tên</label>
-                    <input type="text" name="first_name" placeholder="Nhập họ tên">
-                </div>
-                <div class="form-group">
-                    <label>Email sinh viên</label>
-                    <input type="email" name="email" autocomplete="email" placeholder="ví dụ: ten.sinhvien@sinhvien.edu.vn" required>
-                    {% if form.email.errors %}<p style="color:#e74c3c;font-size:.85rem;">{{ form.email.errors|striptags }}</p>{% endif %}
-                </div>
-                <div class="form-group">
-                    <label>Mật khẩu</label>
-                    <input type="password" name="password1" placeholder="Tạo mật khẩu" required>
-                    {% if form.password1.errors %}<p style="color:#e74c3c;font-size:.85rem;">{{ form.password1.errors|striptags }}</p>{% endif %}
-                </div>
-                <div class="form-group">
-                    <label>Xác nhận mật khẩu</label>
-                    <input type="password" name="password2" placeholder="Nhập lại mật khẩu" required>
-                    {% if form.password2.errors %}<p style="color:#e74c3c;font-size:.85rem;">{{ form.password2.errors|striptags }}</p>{% endif %}
-                </div>
-                <button type="submit" class="btn-login">ĐĂNG KÝ</button>
-            </form>
+        <div class="au-field">
+          <label for="loginEmail">Email</label>
+          <div class="au-input">
+            <i class="fas fa-envelope"></i>
+            <input id="loginEmail" type="text" name="email" inputmode="email" autocomplete="username"
+                   placeholder="Nhập email của bạn" value="{{ login_email|default:'' }}" required>
+          </div>
         </div>
-    </div>
+
+        <div class="au-field">
+          <label for="loginPassword">Mật khẩu</label>
+          <div class="au-input">
+            <i class="fas fa-lock"></i>
+            <input id="loginPassword" type="password" name="password" autocomplete="current-password"
+                   placeholder="Nhập mật khẩu" required>
+            <button type="button" class="au-eye" data-toggle-password="loginPassword" aria-label="Hiện hoặc ẩn mật khẩu">
+              <i class="far fa-eye"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="au-submit">
+          <span class="au-submit-text">Đăng nhập</span>
+          <i class="fas fa-arrow-right au-submit-arrow"></i>
+          <span class="au-spinner"></span>
+        </button>
+
+        <p class="au-switch" data-for="login" {% if active_tab == 'register' %}hidden{% endif %}>
+          Chưa có tài khoản? <button type="button" data-goto="register">Đăng ký ngay</button>
+        </p>
+      </form>
+
+      <!-- ===== FORM ĐĂNG KÝ ===== -->
+      <form id="form-register" class="au-form" method="post" action="{% url 'register' %}"
+            {% if active_tab != 'register' %}hidden{% endif %}>
+        {% csrf_token %}
+
+        <div class="au-field {% if form.username.errors %}has-error{% endif %}">
+          <label for="regUsername">Tên đăng nhập</label>
+          <div class="au-input">
+            <i class="fas fa-user"></i>
+            <input id="regUsername" type="text" name="username" autocomplete="nickname"
+                   placeholder="Đặt tên đăng nhập" value="{{ form.username.value|default:'' }}" required>
+          </div>
+          {% if form.username.errors %}<p class="au-error">{{ form.username.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div class="au-field">
+          <label for="regName">Họ và tên</label>
+          <div class="au-input">
+            <i class="fas fa-id-card"></i>
+            <input id="regName" type="text" name="first_name" autocomplete="name"
+                   placeholder="Nhập họ tên" value="{{ form.first_name.value|default:'' }}">
+          </div>
+        </div>
+
+        <div class="au-field {% if form.email.errors %}has-error{% endif %}">
+          <label for="regEmail">Email sinh viên</label>
+          <div class="au-input">
+            <i class="fas fa-envelope"></i>
+            <input id="regEmail" type="email" name="email" autocomplete="email"
+                   placeholder="ví dụ: ten.sinhvien@sinhvien.edu.vn" value="{{ form.email.value|default:'' }}" required>
+          </div>
+          {% if form.email.errors %}<p class="au-error">{{ form.email.errors|striptags }}</p>{% endif %}
+        </div>
+
+        <div class="au-field {% if form.password1.errors %}has-error{% endif %}">
+          <label for="regPassword1">Mật khẩu</label>
+          <div class="au-input">
+            <i class="fas fa-lock"></i>
+            <input id="regPassword1" type="password" name="password1" autocomplete="new-password"
+                   placeholder="Tạo mật khẩu" required>
+            <button type="button" class="au-eye" data-toggle-password="regPassword1" aria-label="Hiện hoặc ẩn mật khẩu">
+              <i class="far fa-eye"></i>
+            </button>
+          </div>
+          {% if form.password1.errors %}
+            <p class="au-error">{{ form.password1.errors|striptags }}</p>
+          {% else %}
+            <p class="au-hint">Tối thiểu 8 ký tự và không chỉ gồm chữ số.</p>
+          {% endif %}
+        </div>
+
+        <div class="au-field {% if form.password2.errors %}has-error{% endif %}">
+          <label for="regPassword2">Xác nhận mật khẩu</label>
+          <div class="au-input">
+            <i class="fas fa-shield-alt"></i>
+            <input id="regPassword2" type="password" name="password2" autocomplete="new-password"
+                   placeholder="Nhập lại mật khẩu" required>
+            <button type="button" class="au-eye" data-toggle-password="regPassword2" aria-label="Hiện hoặc ẩn mật khẩu">
+              <i class="far fa-eye"></i>
+            </button>
+          </div>
+          {% if form.password2.errors %}<p class="au-error">{{ form.password2.errors|striptags }}</p>{% endif %}
+          <p class="au-hint" id="regMatchHint" hidden></p>
+        </div>
+
+        <button type="submit" class="au-submit">
+          <span class="au-submit-text">Tạo tài khoản</span>
+          <i class="fas fa-arrow-right au-submit-arrow"></i>
+          <span class="au-spinner"></span>
+        </button>
+
+        <p class="au-switch" data-for="register" {% if active_tab != 'register' %}hidden{% endif %}>
+          Đã có tài khoản? <button type="button" data-goto="login">Đăng nhập</button>
+        </p>
+      </form>
+
+    </section>
+  </div>
 </div>
 {% endblock %}
 
 {% block extra_js %}
 {{ block.super }}
-<script>
-    // Chuyển tab hiển thị (thuần giao diện) - việc xử lý đăng nhập/đăng ký thật
-    // đã do Django xử lý qua action="{% url 'login' %}" / "{% url 'register' %}"
-    document.getElementById('tab-login').addEventListener('click', () => {
-        document.getElementById('tab-login').classList.add('active');
-        document.getElementById('tab-register').classList.remove('active');
-        document.getElementById('form-login').style.display = '';
-        document.getElementById('form-register').style.display = 'none';
-    });
-    document.getElementById('tab-register').addEventListener('click', () => {
-        document.getElementById('tab-register').classList.add('active');
-        document.getElementById('tab-login').classList.remove('active');
-        document.getElementById('form-register').style.display = '';
-        document.getElementById('form-login').style.display = 'none';
-    });
-</script>
+<script src="{% static 'js/auth-page.js' %}"></script>
 {% endblock %}
