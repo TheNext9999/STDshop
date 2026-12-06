@@ -18,41 +18,44 @@ document.addEventListener('DOMContentLoaded', () => {
     const title = document.getElementById('auTitle');
     const subtitle = document.getElementById('auSubtitle');
     const googleLabel = document.querySelector('.au-google-label');
-    if (!forms.login || !forms.register) return;
+    // Trang quên mật khẩu dùng chung file này nhưng không có tab đăng nhập/đăng ký
+    const hasTabs = !!(forms.login && forms.register);
 
-    const TEXT = {
-        login: {
-            title: 'Chào mừng trở lại',
-            subtitle: 'Đăng nhập để tiếp tục mua sắm cùng STDShop',
-            google: 'Đăng nhập bằng Google'
-        },
-        register: {
-            title: 'Tạo tài khoản mới',
-            subtitle: 'Chỉ mất một phút để bắt đầu mua sắm với giá sinh viên',
-            google: 'Đăng ký bằng Google'
+    if (hasTabs) {
+        const TEXT = {
+            login: {
+                title: 'Chào mừng trở lại',
+                subtitle: 'Đăng nhập để tiếp tục mua sắm cùng STDShop',
+                google: 'Đăng nhập bằng Google'
+            },
+            register: {
+                title: 'Tạo tài khoản mới',
+                subtitle: 'Chỉ mất một phút để bắt đầu mua sắm với giá sinh viên',
+                google: 'Đăng ký bằng Google'
+            }
+        };
+
+        // ===== 1. CHUYỂN TAB ĐĂNG NHẬP / ĐĂNG KÝ =====
+        function setTab(name) {
+            Object.keys(forms).forEach(key => {
+                const active = key === name;
+                forms[key].hidden = !active;
+                tabs[key].classList.toggle('active', active);
+                tabs[key].setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            document.querySelectorAll('[data-for]').forEach(el => { el.hidden = el.dataset.for !== name; });
+            if (title) title.textContent = TEXT[name].title;
+            if (subtitle) subtitle.textContent = TEXT[name].subtitle;
+            if (googleLabel) googleLabel.textContent = TEXT[name].google;
         }
-    };
 
-    // ===== 1. CHUYỂN TAB ĐĂNG NHẬP / ĐĂNG KÝ =====
-    function setTab(name) {
-        Object.keys(forms).forEach(key => {
-            const active = key === name;
-            forms[key].hidden = !active;
-            tabs[key].classList.toggle('active', active);
-            tabs[key].setAttribute('aria-selected', active ? 'true' : 'false');
+        tabs.login.addEventListener('click', () => setTab('login'));
+        tabs.register.addEventListener('click', () => setTab('register'));
+        document.querySelectorAll('[data-goto]').forEach(btn => {
+            btn.addEventListener('click', () => setTab(btn.dataset.goto));
         });
-        document.querySelectorAll('[data-for]').forEach(el => { el.hidden = el.dataset.for !== name; });
-        if (title) title.textContent = TEXT[name].title;
-        if (subtitle) subtitle.textContent = TEXT[name].subtitle;
-        if (googleLabel) googleLabel.textContent = TEXT[name].google;
+        setTab(forms.register.hidden ? 'login' : 'register');   // khớp với tab mà server đã chọn
     }
-
-    tabs.login.addEventListener('click', () => setTab('login'));
-    tabs.register.addEventListener('click', () => setTab('register'));
-    document.querySelectorAll('[data-goto]').forEach(btn => {
-        btn.addEventListener('click', () => setTab(btn.dataset.goto));
-    });
-    setTab(forms.register.hidden ? 'login' : 'register');   // khớp với tab mà server đã chọn
 
     // ===== 2. HIỆN / ẨN MẬT KHẨU =====
     document.querySelectorAll('[data-toggle-password]').forEach(btn => {
@@ -94,7 +97,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ===== 4. TRẠNG THÁI "ĐANG XỬ LÝ" + CHẶN BẤM ĐÚP =====
-    Object.values(forms).forEach(form => {
+    const submitForms = Array.from(document.querySelectorAll('form.au-form'));
+    submitForms.forEach(form => {
         form.addEventListener('submit', e => {
             if (form.dataset.submitting) { e.preventDefault(); return; }
             form.dataset.submitting = '1';
@@ -105,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bấm "Quay lại" của trình duyệt có thể khôi phục trang từ bộ nhớ đệm với nút đang xoay -> reset
     window.addEventListener('pageshow', e => {
         if (!e.persisted) return;
-        Object.values(forms).forEach(form => {
+        submitForms.forEach(form => {
             delete form.dataset.submitting;
             const btn = form.querySelector('.au-submit');
             if (btn) btn.classList.remove('is-loading');
