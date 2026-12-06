@@ -223,20 +223,30 @@ ZALO_APP_SECRET = os.environ.get('ZALO_APP_SECRET', '')
 
 # ============================================================
 #  GỬI EMAIL — dùng cho chức năng "Quên mật khẩu?"
-#  Mặc định: console backend — email sẽ được IN RA TERMINAL,
-#  không cần cấu hình gì thêm, phù hợp để test khi đang phát triển.
 #
-#  Khi triển khai thật (production), đổi sang SMTP thật, ví dụ Gmail:
-#    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-#    EMAIL_HOST = 'smtp.gmail.com'
-#    EMAIL_PORT = 587
-#    EMAIL_USE_TLS = True
-#    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER')       # email Gmail
-#    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD') # App Password 16 ký tự
-#    (Gmail yêu cầu bật "App Passwords" trong cài đặt bảo mật tài khoản Google)
+#  CÁCH BẬT GỬI EMAIL THẬT: thêm 2 dòng sau vào file .env
+#      EMAIL_HOST_USER=tai-khoan-gmail-cua-ban@gmail.com
+#      EMAIL_HOST_PASSWORD=mat-khau-ung-dung-16-ky-tu
+#  (Gmail không cho dùng mật khẩu thường. Hãy bật "Xác minh 2 bước" cho tài khoản Google rồi
+#   tạo "Mật khẩu ứng dụng" (App password) tại: Tài khoản Google -> Bảo mật -> Mật khẩu ứng dụng.)
+#  Dùng nhà cung cấp khác thì thêm EMAIL_HOST và EMAIL_PORT vào .env (mặc định smtp.gmail.com : 587).
+#
+#  Chưa điền .env: dùng console backend — email được IN RA TERMINAL của server, không gửi đi thật,
+#  tiện để thử khi đang phát triển.
 # ============================================================
-EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'Lotus Shop <no-reply@lotusshop.vn>'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '').strip()
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '')   # Gmail hay hiển thị có dấu cách
+if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', 587))
+    EMAIL_USE_TLS = True
+    EMAIL_TIMEOUT = 10          # giây — SMTP không phản hồi thì báo lỗi chứ không treo trang
+    DEFAULT_FROM_EMAIL = f'STDShop <{EMAIL_HOST_USER}>'
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+    DEFAULT_FROM_EMAIL = 'STDShop <no-reply@stdshop.vn>'
 
-# Thời gian hết hạn của link đặt lại mật khẩu (giây) — mặc định Django là 3 ngày (259200s)
-PASSWORD_RESET_TIMEOUT = 259200
+# Thời gian hiệu lực của liên kết đặt lại mật khẩu (giây). Trước đây là 3 ngày (259200s),
+# rút còn 1 giờ cho an toàn hơn. Muốn đổi thì sửa số này (nên là bội số của 3600).
+PASSWORD_RESET_TIMEOUT = 3600

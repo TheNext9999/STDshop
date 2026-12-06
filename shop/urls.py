@@ -2,6 +2,10 @@ from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
 from . import views
+from .password_reset import (
+    StdPasswordResetView, StdPasswordResetDoneView,
+    StdPasswordResetConfirmView, StdPasswordResetCompleteView,
+)
 
 urlpatterns = [
 
@@ -71,17 +75,17 @@ urlpatterns = [
     path('zalo/login/',    views.zalo_login,    name='zalo_login'),
     path('zalo/callback/', views.zalo_callback, name='zalo_callback'),
 
-    # ── Quên mật khẩu — dùng view có sẵn của Django, chỉ định template riêng ──
+    # ── Quên mật khẩu (gửi email tự động) — xem shop/password_reset.py ──
     path('password-reset/',
-         auth_views.PasswordResetView.as_view(template_name='app/password_reset_form.html'),
+         StdPasswordResetView.as_view(),
          name='password_reset'),
     path('password-reset/done/',
-         auth_views.PasswordResetDoneView.as_view(template_name='app/password_reset_done.html'),
+         StdPasswordResetDoneView.as_view(),
          name='password_reset_done'),
     path('password-reset-confirm/<uidb64>/<token>/',
-         auth_views.PasswordResetConfirmView.as_view(template_name='app/password_reset_confirm.html'),
+         StdPasswordResetConfirmView.as_view(),
          name='password_reset_confirm'),
     path('password-reset-complete/',
-         auth_views.PasswordResetCompleteView.as_view(template_name='app/password_reset_complete.html'),
+         StdPasswordResetCompleteView.as_view(),
          name='password_reset_complete'),
 ]
