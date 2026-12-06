@@ -104,7 +104,10 @@
         </div>
 
         <div class="au-field">
-          <label for="loginPassword">Mật khẩu</label>
+          <div class="au-label-row">
+            <label for="loginPassword">Mật khẩu</label>
+            <a class="au-forgot" href="{% url 'password_reset' %}">Quên mật khẩu?</a>
+          </div>
           <div class="au-input">
             <i class="fas fa-lock"></i>
             <input id="loginPassword" type="password" name="password" autocomplete="current-password"
@@ -173,7 +176,7 @@
           {% if form.password1.errors %}
             <p class="au-error">{{ form.password1.errors|striptags }}</p>
           {% else %}
-            <p class="au-hint">Tối thiểu 8 ký tự và không chỉ gồm chữ số.</p>
+            <p class="au-hint">Hãy chọn mật khẩu khó đoán và không giống tên đăng nhập, email của bạn.</p>
           {% endif %}
         </div>
 

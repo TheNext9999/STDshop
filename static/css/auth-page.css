@@ -210,3 +210,50 @@
   .au-panel { padding: 24px 18px 24px; }
   .au-head h2 { font-size: 1.35rem; }
 }
+
+/* ============================================================
+   TRANG QUÊN MẬT KHẨU (dùng chung bố cục với trang đăng nhập)
+   ============================================================ */
+.au-panel-center { justify-content: center; }
+
+.au-status {
+  width: 84px; height: 84px; margin: 0 auto 20px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+}
+.au-status-key { background: #e8faf7; color: #00a68f; }
+.au-status-ok { background: #e8faf7; color: #00a68f; box-shadow: 0 0 0 10px rgba(0, 201, 176, 0.1); }
+.au-status-warn { background: #fff7ed; color: #ea580c; box-shadow: 0 0 0 10px rgba(234, 88, 12, 0.08); }
+
+.au-head-center { text-align: center; }
+.au-head-center p { max-width: 400px; margin-left: auto; margin-right: auto; line-height: 1.65; }
+.au-hint-center { text-align: center; line-height: 1.55; }
+
+.au-tips {
+  list-style: none; margin: 0 0 18px; padding: 16px 18px;
+  background: #f8fafa; border-radius: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.au-tips li { display: flex; align-items: flex-start; gap: 12px; font-size: .86rem; line-height: 1.5; color: #4a5856; }
+.au-tips i { flex-shrink: 0; width: 16px; margin-top: 3px; text-align: center; color: var(--primary, #00C9B0); }
+.au-tips + .au-note { margin: 0 0 18px; }
+
+.au-actions { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin-top: 6px; }
+.au-submit-link { text-decoration: none; }
+.au-link-outline {
+  display: block; padding: 13px; text-align: center;
+  border: 1.5px solid #cdeee8; border-radius: 14px;
+  color: #00806e; font-weight: 700; text-decoration: none;
+  transition: background .2s ease;
+}
+.au-link-outline:hover { background: #f0fcfa; }
+
+.au-switch a { color: #00806e; font-weight: 800; text-decoration: none; }
+.au-switch a:hover { text-decoration: underline; }
+
+/* liên kết "Quên mật khẩu?" nằm cùng hàng với nhãn Mật khẩu */
+.au-label-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 7px; }
+.au-label-row label { margin-bottom: 0; }
+.au-forgot { font-size: .8rem; font-weight: 700; color: #00806e; text-decoration: none; }
+.au-forgot:hover { text-decoration: underline; }
