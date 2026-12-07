@@ -1,0 +1,45 @@
+{% extends "shop/base.html" %}
+{% load static %}
+
+{% comment %}
+  Khung chung của các trang quên mật khẩu: thẻ chia đôi (thương hiệu | nội dung) giống trang đăng nhập.
+  Các trang con chỉ cần điền block "auth_panel".
+{% endcomment %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth-page.css' %}" />
+{% endblock %}
+
+{% block content %}
+<div class="au-page">
+  <div class="au-card">
+
+    <aside class="au-brand">
+      <span class="au-bubble au-bubble-1"></span>
+      <span class="au-bubble au-bubble-2"></span>
+      <div class="au-brand-inner">
+        <div class="au-logo"><img src="{% static 'css/pic/STDLogo2.png' %}" alt="STDShop"></div>
+        <h1>STDShop</h1>
+        <p class="au-tagline">Nền tảng mua sắm dành riêng cho sinh viên<br>Trường Đại học Công Nghệ Đông Á</p>
+
+        <ul class="au-perks">
+          <li><i class="fas fa-truck"></i><span><strong>Miễn phí vận chuyển</strong>Cho đơn hàng từ 200.000đ</span></li>
+          <li><i class="fas fa-undo-alt"></i><span><strong>Đổi trả dễ dàng</strong>Trong vòng 30 ngày</span></li>
+          <li><i class="fas fa-bolt"></i><span><strong>Flash Sale mỗi ngày</strong>Giá tốt dành cho sinh viên</span></li>
+          <li><i class="fas fa-recycle"></i><span><strong>STD Market</strong>Mua bán đồ cũ giữa sinh viên</span></li>
+        </ul>
+      </div>
+    </aside>
+
+    <section class="au-panel au-panel-center">
+      {% block auth_panel %}{% endblock %}
+    </section>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="{% static 'js/auth-page.js' %}"></script>
+{% endblock %}
