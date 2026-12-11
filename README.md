@@ -137,6 +137,8 @@ ZALO_APP_SECRET=your-zalo-app-secret
 ### Bước 6: Khởi tạo database và tài khoản quản trị
 ```powershell
 # Khởi tạo 
+pip install "django-allauth[socialaccount]"
+
 python manage.py makemigrations landing
 python manage.py makemigrations 
 
