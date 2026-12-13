@@ -1127,13 +1127,13 @@ def admin_reports(request):
     ctx = _base_context(request)
     today = timezone.localdate()
 
-    # Khoảng thời gian xem báo cáo doanh thu: 7 / 30 / 90 ngày (mặc định 30)
+    # Khoảng thời gian xem báo cáo doanh thu: 7 / 30 / 90 ngày (mặc định 7)
     try:
-        days = int(request.GET.get('days', 30))
+        days = int(request.GET.get('days', 7))
     except (TypeError, ValueError):
-        days = 30
+        days = 7
     if days not in (7, 30, 90):
-        days = 30
+        days = 7
 
     # ── 1. DOANH THU THEO NGÀY (biểu đồ đường) ──
     revenue_labels = []
