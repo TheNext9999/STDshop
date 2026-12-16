@@ -180,7 +180,8 @@ class ProductRecommendationTests(TestCase):
         market_item.save()
 
         products, show_products = find_products(
-            self.decor_lamp.name,
+            "Còn đèn decor bàn học nào khác?",
+            [{"role": "user", "content": self.decor_lamp.name}],
             exclude_product_ids=[f"market:{market_item.id}"],
         )
 
@@ -240,12 +241,59 @@ class ProductRecommendationTests(TestCase):
 
     def test_search_does_not_repeat_all_previously_shown_options(self):
         products, show_products = find_products(
-            "Tìm đèn decor bàn học",
+            "Còn mẫu đèn decor nào khác không?",
+            [{"role": "user", "content": "Tìm đèn decor bàn học"}],
             exclude_product_ids=[self.decor_lamp.id, self.cheap_lamp.id],
         )
 
         self.assertFalse(show_products)
         self.assertEqual(products, [])
+
+    def test_used_item_search_matches_resale_intent_even_without_keyword_in_title(self):
+        used_desk = self.create_market_product(
+            "Bàn học gỗ 1m2",
+            350000,
+            "Mặt bàn còn nguyên vẹn, không sứt mẻ",
+            category="furniture",
+        )
+        self.create_market_product(
+            "Tai nghe Bluetooth",
+            120000,
+            "Tai nghe đã qua sử dụng",
+            category="audio",
+        )
+
+        products, show_products = find_products(
+            "Các món đồ pass lại cũ giá rẻ"
+        )
+
+        self.assertTrue(show_products)
+        self.assertEqual(products[0].price, 120000)
+        self.assertTrue(all(isinstance(product, MarketProduct) for product in products))
+        self.assertIn(used_desk, products)
+
+    def test_resale_condition_follow_up_keeps_matching_shown_listing(self):
+        intact_desk = self.create_market_product(
+            "Bàn học gỗ 1m2",
+            350000,
+            "Mặt bàn còn nguyên vẹn, không sứt mẻ",
+            category="furniture",
+        )
+        self.create_market_product(
+            "Tai nghe Bluetooth",
+            120000,
+            "Tai nghe đã qua sử dụng",
+            category="audio",
+        )
+
+        products, show_products = find_products(
+            "Vậy có món nào còn nguyên không?",
+            [{"role": "user", "content": "Các món đồ pass lại cũ giá rẻ"}],
+            exclude_product_ids=[f"market:{intact_desk.id}"],
+        )
+
+        self.assertTrue(show_products)
+        self.assertEqual(products, [intact_desk])
 
     def test_product_payload_uses_real_sale_data(self):
         self.decor_lamp.discount_percent = 20

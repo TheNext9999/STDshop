@@ -22,8 +22,22 @@ STOP_WORDS = {
     "muon", "gia", "re", "duoi", "tren", "khoang", "tam", "tien",
     "sinh", "vien",
     "nhieu", "loai", "the", "nhi", "chiec", "mot",
-    "do", "phong", "tro",
+    "do", "phong", "tro", "mon", "con", "khong", "vay", "qua",
+    "pass", "lai", "cu", "thanh", "ly", "hang", "nhat", "khac", "nua",
 }
+
+MARKET_INTENT_PHRASES = (
+    "do cu", "hang cu", "pass lai", "thanh ly", "second hand",
+    "da qua su dung", "do da dung", "do cu gia re", "do pass",
+)
+MARKET_INTENT_TOKENS = {
+    "do", "mon", "pass", "lai", "cu", "thanh", "ly", "hang",
+    "da", "qua", "su", "dung", "second", "hand", "used",
+}
+CHEAP_INTENT_PHRASES = (
+    "gia re", "re nhat", "gia thap", "gia sinh vien", "duoi",
+)
+MARKET_DETAIL_KEYWORDS = {"nguyen", "zin", "tot", "dep"}
 
 
 def _normalize(value):
@@ -93,6 +107,14 @@ def _market_product_text(product):
     }
 
 
+def _has_market_intent(message):
+    normalized = _normalize(message)
+    return (
+        any(phrase in normalized for phrase in MARKET_INTENT_PHRASES)
+        or bool(re.search(r"\b(pass|cu|used)\b", normalized))
+    )
+
+
 def _rank_product(text, keywords, phrase):
     name_tokens = _tokens(text["name"])
     category_tokens = _tokens(text["categories"])
@@ -137,6 +159,12 @@ FOLLOW_UP_MARKERS = (
     "cai khac", "mon khac", "san pham khac",
     "con san pham nao khac", "con san pham nao nua",
     "co san pham nao khac", "co san pham nao nua",
+    "con nguyen", "nguyen khong", "con mon nao",
+)
+ALTERNATIVE_REQUEST_MARKERS = (
+    "khac nua", "con cai khac", "con mon khac", "con san pham khac",
+    "cai nao khac", "mon nao khac", "san pham nao khac",
+    "con den khac", "loai nao khac", "mau nao khac", "lua chon khac",
 )
 
 
@@ -144,7 +172,12 @@ def find_products(user_message, history=None, exclude_product_ids=None):
     """Return relevant approved products and whether to show their cards."""
     message = str(user_message or "").strip()
     normalized_message = _normalize(message)
+    asking_for_alternatives = (
+        any(marker in normalized_message for marker in ALTERNATIVE_REQUEST_MARKERS)
+        or bool(re.search(r"\bcon\b.{0,50}\bkhac\b", normalized_message))
+    )
     search_message = message
+    previous_topic = ""
     if any(marker in normalized_message for marker in FOLLOW_UP_MARKERS):
         for previous in reversed(history or []):
             if (
@@ -157,40 +190,56 @@ def find_products(user_message, history=None, exclude_product_ids=None):
                 normalized_previous = _normalize(previous_content)
                 if not any(marker in normalized_previous for marker in FOLLOW_UP_MARKERS):
                     search_message = previous_content
+                    previous_topic = previous_content
                     break
 
+    combined_query = f"{search_message} {message}"
+    normalized_query = _normalize(combined_query)
+    market_intent = _has_market_intent(combined_query)
+    if previous_topic:
+        market_intent = market_intent or _has_market_intent(previous_topic)
+
     keywords = _tokens(search_message)
+    if previous_topic:
+        keywords.update(_tokens(message))
+    if market_intent:
+        keywords.difference_update(MARKET_INTENT_TOKENS)
+
     budget = _extract_budget(message)
     phrase = _normalize(search_message)
     cheapest_first = any(
-        phrase in normalized_message for phrase in ("re nhat", "gia thap nhat")
+        term in normalized_query for term in CHEAP_INTENT_PHRASES
     )
     most_expensive_first = any(
-        phrase in normalized_message for phrase in ("dat nhat", "gia cao nhat")
+        term in normalized_query for term in ("dat nhat", "gia cao nhat")
     )
 
-    if not keywords and budget is None:
+    if not keywords and budget is None and not market_intent:
         return [], False
 
-    products = list(
-        Product.objects.filter(is_approved=True).prefetch_related("catergory")
-    )
+    products = []
+    if not market_intent:
+        products.extend(
+            Product.objects.filter(is_approved=True).prefetch_related("catergory")
+        )
     market_products = list(
         MarketProduct.objects.filter(is_approved=True, is_sold=False)
         .select_related("seller")
     )
     products.extend(market_products)
-    excluded_ids = [
-        product_id
-        for product_id in (exclude_product_ids or [])
-        if isinstance(product_id, int) and product_id > 0
-    ]
+    excluded_ids = []
     excluded_keys = set()
-    for product_key in exclude_product_ids or []:
-        if isinstance(product_key, str) and ":" in product_key:
-            source, raw_id = product_key.split(":", 1)
-            if source in {"shop", "market"} and raw_id.isdigit():
-                excluded_keys.add(f"{source}:{int(raw_id)}")
+    if asking_for_alternatives:
+        excluded_ids = [
+            product_id
+            for product_id in (exclude_product_ids or [])
+            if isinstance(product_id, int) and product_id > 0
+        ]
+        for product_key in exclude_product_ids or []:
+            if isinstance(product_key, str) and ":" in product_key:
+                source, raw_id = product_key.split(":", 1)
+                if source in {"shop", "market"} and raw_id.isdigit():
+                    excluded_keys.add(f"{source}:{int(raw_id)}")
 
     ranked_products = []
     for product in products:
@@ -209,6 +258,15 @@ def find_products(user_message, history=None, exclude_product_ids=None):
         text = _market_product_text(product) if is_market_product else _product_text(product)
         if keywords:
             score = _rank_product(text, keywords, phrase)
+            all_market_text_tokens = _tokens(
+                text["name"] + " " + text["categories"] + " " + text["detail"]
+            )
+            if (
+                is_market_product
+                and keywords.intersection(MARKET_DETAIL_KEYWORDS)
+                and keywords.issubset(all_market_text_tokens)
+            ):
+                score = max(score, 1)
             if score == 0:
                 continue
         else:
