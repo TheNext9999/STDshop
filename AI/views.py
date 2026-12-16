@@ -3,7 +3,7 @@ AI/views.py
 Lớp HTTP của Chat AI: nhận POST /api/chat/ từ khung chat và trả JSON.
 
 Request : {"message": "...", "history": [{"role": "user|assistant", "content": "..."}]}
-Response: {"status": "success", "reply": "...", "products": [{id, name, price, image}]}
+Response: {"status": "success", "reply": "...", "products": [{id, product_type, product_key, url, name, price, image}]}
           hoặc {"status": "error", "message": "..."}
 """
 

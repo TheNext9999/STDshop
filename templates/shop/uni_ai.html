@@ -1089,7 +1089,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${(p.discount_percent || 0) > 0
                   ? `<span class="uni-badge-discount">-${p.discount_percent}%</span>`
                   : ''}
-                ${p.stock <= 0
+                ${p.product_type === 'market'
+                  ? `<span class="uni-badge-student-tag">${escapeHtml(p.condition || 'Thanh lý')}</span>`
+                  : ''}
+                ${p.product_type !== 'market' && p.stock <= 0
                   ? '<span class="uni-badge-discount">Tạm hết</span>'
                   : ''}
               </div>
@@ -1103,9 +1106,14 @@ document.addEventListener('DOMContentLoaded', () => {
                   ? `<small style="display:block;color:#64748b;font-weight:500;text-decoration:line-through">${formatVND(p.price)}</small>`
                   : ''}
               </div>
+              ${p.product_type === 'market' && p.location
+                ? `<div class="uni-market-location"><i class="fas fa-map-marker-alt"></i> ${escapeHtml(p.location)}</div>`
+                : ''}
               <div class="uni-card-btns">
-                <a href="/detail/?id=${p.id}" class="uni-btn-detail">Xem chi tiết</a>
-                <button type="button" class="uni-btn-cart update-cart" data-product="${p.id}" data-action="add">Thêm vào giỏ</button>
+                <a href="${escapeHtml(p.url || `/detail/?id=${p.id}`)}" class="uni-btn-detail">${p.product_type === 'market' ? 'Xem tin thanh lý' : 'Xem chi tiết'}</a>
+                ${p.product_type !== 'market'
+                  ? `<button type="button" class="uni-btn-cart update-cart" data-product="${p.id}" data-action="add">Thêm vào giỏ</button>`
+                  : ''}
               </div>
             </div>
           </div>
@@ -1207,7 +1215,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.status === 'success') {
         appendBotMsg(data.reply, data.products);
         (data.products || []).forEach(product => {
-          shownProductIds.add(product.id);
+          shownProductIds.add(product.product_key || `${product.product_type || 'shop'}:${product.id}`);
         });
         chatHistory.push({ role: 'user', content: message });
         chatHistory.push({ role: 'assistant', content: data.reply });

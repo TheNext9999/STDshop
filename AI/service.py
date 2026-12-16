@@ -9,6 +9,7 @@ import unicodedata
 
 from openai import OpenAI
 
+from landing.models import MarketProduct
 from shop.models import Product
 
 from . import config
@@ -75,6 +76,20 @@ def _product_text(product):
         "detail": _normalize(product.detail),
         "categories": _normalize(" ".join(categories)),
         "category_names": categories,
+    }
+
+
+def _market_product_text(product):
+    return {
+        "name": _normalize(product.name),
+        "detail": _normalize(" ".join((
+            product.description or "",
+            product.brand or "",
+            product.location or "",
+            product.get_category_display(),
+            product.condition_label,
+        ))),
+        "categories": _normalize(product.get_category_display()),
     }
 
 
@@ -157,25 +172,41 @@ def find_products(user_message, history=None, exclude_product_ids=None):
     if not keywords and budget is None:
         return [], False
 
-    products = (
-        Product.objects.filter(is_approved=True)
-        .prefetch_related("catergory")
+    products = list(
+        Product.objects.filter(is_approved=True).prefetch_related("catergory")
     )
+    market_products = list(
+        MarketProduct.objects.filter(is_approved=True, is_sold=False)
+        .select_related("seller")
+    )
+    products.extend(market_products)
     excluded_ids = [
         product_id
         for product_id in (exclude_product_ids or [])
         if isinstance(product_id, int) and product_id > 0
     ]
-    if excluded_ids:
-        products = products.exclude(id__in=excluded_ids)
+    excluded_keys = set()
+    for product_key in exclude_product_ids or []:
+        if isinstance(product_key, str) and ":" in product_key:
+            source, raw_id = product_key.split(":", 1)
+            if source in {"shop", "market"} and raw_id.isdigit():
+                excluded_keys.add(f"{source}:{int(raw_id)}")
 
     ranked_products = []
     for product in products:
-        price = product.sale_price
+        is_market_product = isinstance(product, MarketProduct)
+        product_key = f"{'market' if is_market_product else 'shop'}:{product.id}"
+        if product_key in excluded_keys:
+            continue
+
+        if excluded_ids and not is_market_product and product.id in excluded_ids:
+            continue
+
+        price = product.price if is_market_product else product.sale_price
         if budget is not None and price > budget:
             continue
 
-        text = _product_text(product)
+        text = _market_product_text(product) if is_market_product else _product_text(product)
         if keywords:
             score = _rank_product(text, keywords, phrase)
             if score == 0:
@@ -186,12 +217,17 @@ def find_products(user_message, history=None, exclude_product_ids=None):
 
     ranked_products.sort(
         key=lambda item: (
-            item[1].sale_price if cheapest_first else (
-                -item[1].sale_price if most_expensive_first else -item[0]
+            (item[1].price if isinstance(item[1], MarketProduct) else item[1].sale_price)
+            if cheapest_first else (
+                -(item[1].price if isinstance(item[1], MarketProduct) else item[1].sale_price)
+                if most_expensive_first else -item[0]
             ),
             -item[0] if cheapest_first or most_expensive_first else 0,
-            (item[1].stock or 0) <= 0,
-            item[1].sale_price,
+            (
+                item[1].is_sold if isinstance(item[1], MarketProduct)
+                else (item[1].stock or 0) <= 0
+            ),
+            item[1].price if isinstance(item[1], MarketProduct) else item[1].sale_price,
             item[1].id,
         )
     )
@@ -203,6 +239,24 @@ def format_product_info(products):
     """Định dạng dữ liệu sản phẩm có thật để AI tư vấn chính xác."""
     formatted = []
     for product in products or []:
+        if isinstance(product, MarketProduct):
+            details = [
+                f"- {product.name} (đồ thanh lý do người dùng đăng)",
+                f"Giá bán: {product.price:,} VNĐ",
+                f"Danh mục: {product.get_category_display()}",
+                f"Tình trạng: {product.condition_label}",
+            ]
+            if product.brand:
+                details.append(f"Thương hiệu: {product.brand}")
+            if product.location:
+                details.append(f"Khu vực: {product.location}")
+            if product.ship_methods:
+                details.append(f"Giao dịch/giao hàng: {product.ship_methods}")
+            if product.description:
+                details.append(f"Mô tả: {product.description[:300]}")
+            formatted.append(" | ".join(details))
+            continue
+
         category_names = [category.name for category in product.catergory.all() if category.name]
         price = int(product.price)
         sale_price = int(product.sale_price)
@@ -255,15 +309,34 @@ def ask_ai(system_prompt, history, user_message):
 
 def products_payload(products):
     """Chuyển sản phẩm thành dữ liệu JSON cho thẻ sản phẩm trong khung chat."""
-    return [
-        {
+    payload = []
+    for product in (products or [])[:config.MAX_PRODUCTS]:
+        if isinstance(product, MarketProduct):
+            payload.append({
+                "id": product.id,
+                "product_type": "market",
+                "product_key": f"market:{product.id}",
+                "name": product.name,
+                "price": product.price,
+                "sale_price": product.price,
+                "discount_percent": product.discount_percent,
+                "condition": product.condition_label,
+                "location": product.location,
+                "image": product.ImageURL,
+                "url": f"/landing/product/{product.id}/",
+            })
+            continue
+
+        payload.append({
             "id": product.id,
+            "product_type": "shop",
+            "product_key": f"shop:{product.id}",
             "name": product.name,
             "price": product.price,
             "sale_price": product.sale_price,
             "discount_percent": product.discount_percent or 0,
             "stock": product.stock,
             "image": product.ImageURL,
-        }
-        for product in (products or [])[:config.MAX_PRODUCTS]
-    ]
+            "url": f"/detail/?id={product.id}",
+        })
+    return payload

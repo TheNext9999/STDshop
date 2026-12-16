@@ -2,10 +2,12 @@ from unittest.mock import patch
 
 from django.test import TestCase
 from django.urls import reverse
+from django.contrib.auth.models import User
 
+from landing.models import MarketProduct
 from shop.models import Catergory, Product
 
-from .service import find_products, products_payload
+from .service import find_products, format_product_info, products_payload
 
 
 class ProductRecommendationTests(TestCase):
@@ -39,6 +41,20 @@ class ProductRecommendationTests(TestCase):
         )
         product.catergory.add(self.category)
         return product
+
+    def create_market_product(self, name, price, description, **extra):
+        seller = User.objects.create_user(
+            username=f"seller-{MarketProduct.objects.count()}",
+            password="test-password",
+        )
+        return MarketProduct.objects.create(
+            seller=seller,
+            name=name,
+            price=price,
+            description=description,
+            category=extra.pop("category", "audio"),
+            **extra,
+        )
 
     def test_search_ranks_matching_category_without_unrelated_products(self):
         products, show_products = find_products("Đồ decor bàn học phòng trọ")
@@ -84,6 +100,93 @@ class ProductRecommendationTests(TestCase):
         self.assertEqual([product.id for product in products], [gaming_headset.id])
         self.assertNotIn(non_gaming_headset.id, [product.id for product in products])
         self.assertNotIn(unrelated_product.id, [product.id for product in products])
+
+    def test_search_includes_approved_unsold_market_listings(self):
+        headset = self.create_market_product(
+            "Tai nghe gaming Logitech",
+            275000,
+            "Tai nghe cũ, mic hoạt động tốt",
+            brand="Logitech",
+            location="Quận 7",
+        )
+        self.create_market_product(
+            "Tai nghe gaming đã bán",
+            100000,
+            "Tai nghe gaming",
+            is_sold=True,
+        )
+        self.create_market_product(
+            "Tai nghe gaming chờ duyệt",
+            120000,
+            "Tai nghe gaming",
+            is_approved=False,
+        )
+
+        products, show_products = find_products("Tai nghe gaming")
+
+        self.assertTrue(show_products)
+        self.assertEqual(products, [headset])
+
+    def test_market_payload_uses_listing_detail_url_and_real_attributes(self):
+        headset = self.create_market_product(
+            "Tai nghe gaming Logitech",
+            275000,
+            "Tai nghe cũ, mic hoạt động tốt",
+            brand="Logitech",
+            location="Quận 7",
+        )
+
+        payload = products_payload([headset])[0]
+        formatted = format_product_info([headset])
+
+        self.assertEqual(payload["product_type"], "market")
+        self.assertEqual(payload["product_key"], f"market:{headset.id}")
+        self.assertEqual(payload["url"], f"/landing/product/{headset.id}/")
+        self.assertEqual(payload["condition"], headset.condition_label)
+        self.assertIn("đồ thanh lý", formatted)
+        self.assertIn("Quận 7", formatted)
+
+    @patch("AI.views.service.ask_ai", return_value="Có một tin tai nghe thanh lý phù hợp.")
+    def test_chat_endpoint_returns_market_listing_cards(self, ask_ai):
+        headset = self.create_market_product(
+            "Tai nghe gaming Logitech",
+            275000,
+            "Tai nghe cũ, mic hoạt động tốt",
+        )
+
+        response = self.client.post(
+            reverse("chat_ai"),
+            data='{"message":"Tai nghe gaming","history":[]}',
+            content_type="application/json",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["products"][0]["id"], headset.id)
+        self.assertEqual(response.json()["products"][0]["product_type"], "market")
+        self.assertEqual(
+            response.json()["products"][0]["url"],
+            f"/landing/product/{headset.id}/",
+        )
+        ask_ai.assert_called_once()
+
+    def test_excluding_market_listing_does_not_hide_shop_product_with_same_id(self):
+        market_item = self.create_market_product(
+            self.decor_lamp.name,
+            50000,
+            "Đèn decor bàn học",
+            category="study",
+        )
+        market_item.pk = self.decor_lamp.pk
+        market_item.save()
+
+        products, show_products = find_products(
+            self.decor_lamp.name,
+            exclude_product_ids=[f"market:{market_item.id}"],
+        )
+
+        self.assertTrue(show_products)
+        self.assertIn(self.decor_lamp, products)
+        self.assertNotIn(market_item, products)
 
     def test_budget_filters_by_current_sale_price(self):
         self.decor_lamp.discount_percent = 50

@@ -28,6 +28,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // JS bình thường nên KHÔNG bị mất khi phóng to/thu nhỏ (chỉ đổi CSS, DOM
     // #aiChatMessages không hề bị xóa/tạo lại).
     let chatHistory = [];
+    const shownProductKeys = new Set();
 
     function formatVND(n) { return (n || 0).toLocaleString('vi-VN') + 'đ'; }
 
@@ -80,21 +81,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
         products.forEach(p => {
             const a = document.createElement('a');
-            a.href = `/detail/?id=${p.id}`;
+            a.href = p.url || `/detail/?id=${p.id}`;
             a.className = 'ai-product-card';
-            a.innerHTML = `
-                <div class="ai-img-wrap">
-                    <img alt="${p.name}">
-                </div>
-                <div class="ai-product-info">
-                    <div class="ai-product-name">${p.name}</div>
-                    <div class="ai-product-price">${formatVND(p.price)}</div>
-                </div>
-            `;
+            const imageWrap = document.createElement('div');
+            imageWrap.className = 'ai-img-wrap';
+            const img = document.createElement('img');
+            img.alt = p.name || 'Sản phẩm';
+            imageWrap.appendChild(img);
+
+            const info = document.createElement('div');
+            info.className = 'ai-product-info';
+            const name = document.createElement('div');
+            name.className = 'ai-product-name';
+            name.textContent = p.name || 'Sản phẩm';
+            const price = document.createElement('div');
+            price.className = 'ai-product-price';
+            price.textContent = `${formatVND(p.sale_price !== undefined ? p.sale_price : p.price)}${p.product_type === 'market' ? ' · Thanh lý' : ''}`;
+            info.append(name, price);
+            a.append(imageWrap, info);
             list.appendChild(a);
 
-            const wrap = a.querySelector('.ai-img-wrap');
-            const img = a.querySelector('img');
+            const wrap = imageWrap;
 
             const markLoaded = () => { img.classList.add('loaded'); wrap.classList.add('loaded'); };
             img.addEventListener('load', markLoaded);
@@ -158,7 +165,11 @@ document.addEventListener('DOMContentLoaded', () => {
         fetch('/api/chat/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrftoken },
-            body: JSON.stringify({ message: text, history: chatHistory })
+            body: JSON.stringify({
+                message: text,
+                history: chatHistory,
+                exclude_product_ids: Array.from(shownProductKeys)
+            })
         })
             .then(res => res.json())
             .then(data => {
@@ -166,6 +177,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (data.status === 'success') {
                     chatHistory.push({ role: 'user', content: text });
                     chatHistory.push({ role: 'assistant', content: data.reply });
+                    (data.products || []).forEach(product => {
+                        shownProductKeys.add(
+                            product.product_key || `${product.product_type || 'shop'}:${product.id}`
+                        );
+                    });
                     typewriterBotMessage(data.reply, data.products || []);
                 } else {
                     typewriterBotMessage(data.message || 'AI đang bận, vui lòng thử lại sau nhé!', []);
