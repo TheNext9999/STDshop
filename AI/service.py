@@ -24,6 +24,7 @@ STOP_WORDS = {
     "nhieu", "loai", "the", "nhi", "chiec", "mot",
     "do", "phong", "tro", "mon", "con", "khong", "vay", "qua",
     "pass", "lai", "cu", "thanh", "ly", "hang", "nhat", "khac", "nua",
+    "duoc", "chiec", "mot", "chung", "khong", "duoc",
 }
 
 MARKET_INTENT_PHRASES = (
@@ -38,6 +39,78 @@ CHEAP_INTENT_PHRASES = (
     "gia re", "re nhat", "gia thap", "gia sinh vien", "duoi",
 )
 MARKET_DETAIL_KEYWORDS = {"nguyen", "zin", "tot", "dep"}
+
+PRIMARY_TYPE_RULES = (
+    (
+        "phone",
+        ("dien thoai", "smartphone", "phone"),
+        ("phone", "dien thoai", "smart phone"),
+        ("iphone", "samsung", "oppo", "xiaomi", "realme", "galaxy"),
+        ("gia do", "stand", "op lung"),
+    ),
+    (
+        "laptop",
+        ("laptop", "may tinh xach tay"),
+        ("laptop", "may tinh xach tay"),
+        ("laptop", "thinkpad", "macbook"),
+        ("gia do", "stand", "tui laptop", "bao laptop"),
+    ),
+    (
+        "headphone",
+        ("tai nghe", "headphone", "airpod"),
+        ("tai nghe", "am thanh", "audio"),
+        ("tai nghe", "headphone", "airpod"),
+        (),
+    ),
+)
+
+
+def _primary_product_type(message):
+    normalized = _normalize(message)
+    for type_name, phrases, _, _, _ in PRIMARY_TYPE_RULES:
+        if any(phrase in normalized for phrase in phrases):
+            return type_name
+    return None
+
+
+def _matches_primary_type(product, product_type):
+    if not product_type:
+        return True
+
+    rule = next(rule for rule in PRIMARY_TYPE_RULES if rule[0] == product_type)
+    category_phrases = rule[2]
+    name_aliases = rule[3]
+    negative_phrases = rule[4]
+
+    if isinstance(product, MarketProduct):
+        name = _normalize(product.name)
+        category = _normalize(product.get_category_display())
+        description = _normalize(product.description)
+        combined = f"{name} {category} {description}"
+        if any(negative in combined for negative in negative_phrases):
+            return False
+        if product.category == (
+            "phone" if product_type == "phone"
+            else "laptop" if product_type == "laptop"
+            else "audio" if product_type == "headphone"
+            else ""
+        ):
+            return True
+        if any(phrase in name for phrase in name_aliases):
+            return True
+        return any(phrase in category for phrase in category_phrases)
+
+    name = _normalize(product.name)
+    category_text = _normalize(" ".join(
+        category.name or "" for category in product.catergory.all()
+    ))
+    combined = f"{name} {category_text}"
+    if any(negative in combined for negative in negative_phrases):
+        return False
+    return (
+        any(phrase in name for phrase in name_aliases)
+        or any(phrase in category_text for phrase in category_phrases)
+    )
 
 
 def _normalize(value):
@@ -172,6 +245,11 @@ def find_products(user_message, history=None, exclude_product_ids=None):
     """Return relevant approved products and whether to show their cards."""
     message = str(user_message or "").strip()
     normalized_message = _normalize(message)
+    primary_product_type = _primary_product_type(
+        f"{' '.join(msg.get('content', '') for msg in history or [] if isinstance(msg, dict))} {message}"
+        if any(marker in normalized_message for marker in FOLLOW_UP_MARKERS)
+        else message
+    )
     asking_for_alternatives = (
         any(marker in normalized_message for marker in ALTERNATIVE_REQUEST_MARKERS)
         or bool(re.search(r"\bcon\b.{0,50}\bkhac\b", normalized_message))
@@ -244,6 +322,8 @@ def find_products(user_message, history=None, exclude_product_ids=None):
     ranked_products = []
     for product in products:
         is_market_product = isinstance(product, MarketProduct)
+        if not _matches_primary_type(product, primary_product_type):
+            continue
         product_key = f"{'market' if is_market_product else 'shop'}:{product.id}"
         if product_key in excluded_keys:
             continue

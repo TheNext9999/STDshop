@@ -101,6 +101,46 @@ class ProductRecommendationTests(TestCase):
         self.assertNotIn(non_gaming_headset.id, [product.id for product in products])
         self.assertNotIn(unrelated_product.id, [product.id for product in products])
 
+    def test_cheap_phone_request_excludes_laptop_stands_and_other_categories(self):
+        phone = self.create_market_product(
+            "OPPO Reno 12",
+            450000,
+            "Điện thoại đã qua sử dụng",
+            category="phone",
+        )
+        iphone = self.create_market_product(
+            "Apple iPhone 13",
+            700000,
+            "Điện thoại zin",
+            category="phone",
+        )
+        laptop = self.create_market_product(
+            "Laptop ThinkPad",
+            350000,
+            "Laptop văn phòng",
+            category="laptop",
+        )
+        laptop_stand = self.create_market_product(
+            "Giá đỡ laptop",
+            120000,
+            "Giá đỡ cho laptop và điện thoại",
+            category="accessory",
+        )
+
+        products, show_products = find_products(
+            "Tôi muốn mua một chiếc điện thoại giá rẻ bạn tìm cho tôi có được không?"
+        )
+
+        self.assertTrue(show_products)
+        self.assertIn(phone.id, [product.id for product in products])
+        self.assertIn(iphone.id, [product.id for product in products])
+        self.assertNotIn(laptop.id, [product.id for product in products])
+        self.assertNotIn(laptop_stand.id, [product.id for product in products])
+        self.assertTrue(all(
+            isinstance(product, MarketProduct) and product.category == "phone"
+            for product in products
+        ))
+
     def test_search_includes_approved_unsold_market_listings(self):
         headset = self.create_market_product(
             "Tai nghe gaming Logitech",
