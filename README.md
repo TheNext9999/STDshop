@@ -4,6 +4,14 @@ STDShop là nền tảng thương mại điện tử toàn diện được xây 
 
 Dự án tích hợp **Trợ lý AI tư vấn mua sắm**, hệ thống **sinh viên tự đăng tin bán/thanh lý đồ**, xác thực tài khoản đa kênh qua mạng xã hội (**Google, Facebook, Zalo**), cùng **Bảng điều khiển quản trị tùy biến (Custom Admin Panel)** trực quan với biểu đồ thống kê.
 
+### 📷 Chức năng Quét & Nhận diện Sản phẩm (Computer Vision)
+
+Đây là phần mở rộng hỗ trợ **quét và nhận diện sản phẩm** bằng thị giác máy tính, giúp người dùng nhanh chóng nhận dạng đồ dùng/sách vở qua hình ảnh hoặc camera để phục vụ tra cứu và đăng bán trên hệ thống. Chức năng này được tách thành hai kho lưu trữ chuyên biệt:
+
+- **Huấn luyện mô hình (`Trainmodel`)**: [https://github.com/ThankDatjj/Trainmodel](https://github.com/ThankDatjj/Trainmodel)  
+  Chứa mã nguồn chuẩn bị dữ liệu, huấn luyện và đánh giá mô hình nhận diện sản phẩm.
+- **Xử lý Thị giác Máy tính (`Computer-Vision`)**: [https://github.com/ThankDatjj/Computer-Vision](https://github.com/ThankDatjj/Computer-Vision)  
+  Chứa phần triển khai quét, phát hiện và phân loại sản phẩm từ hình ảnh/luồng camera.
 ---
 
 ## 🌟 Tính năng nổi bật
