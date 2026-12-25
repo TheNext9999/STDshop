@@ -489,16 +489,16 @@ def detail(request):
                     ur2 = next((x for x in rep.reactions.all() if x.user_id == request.user.id), None)
                     rep.user_reaction = ur2.reaction if ur2 else None
 
-    # ── Sản phẩm liên quan: cùng danh mục, loại trừ chính nó, tối đa 4 sản phẩm ──
+    # ── Sản phẩm liên quan: cùng danh mục, loại trừ chính nó, tối đa 12 sản phẩm ──
     related_products = Product.objects.none()
     if product:
         related_products = Product.objects.filter(
             catergory__in=product.catergory.all(), is_approved=True
-        ).exclude(id=product.id).distinct()[:4]
+        ).exclude(id=product.id).distinct()[:12]
 
-        if related_products.count() < 4:
+        if related_products.count() < 12:
             existing_ids = list(related_products.values_list('id', flat=True)) + [product.id]
-            extra_needed = 4 - related_products.count()
+            extra_needed = 12 - related_products.count()
             extra = Product.objects.filter(is_approved=True).exclude(id__in=existing_ids)[:extra_needed]
             related_products = list(related_products) + list(extra)
 
