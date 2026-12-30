@@ -114,13 +114,13 @@ AI_API_KEY=your-ai-api-key
 BASE_URL=
 MODEL=
 
-# Database MySQL
-ENGINE=django.db.backends.mysql
-DB_NAME=stdshop
-DB_USER=root
-DB_PASSWORD=your-database-password
-DB_HOST=127.0.0.1
-DB_PORT=3306
+# Database (để trống toàn bộ phần bên dưới để dùng SQLite db.sqlite3)
+ENGINE=
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
+DB_HOST=
+DB_PORT=
 
 # Đăng nhập mạng xã hội (tùy chọn)
 GOOGLE_CLIENT_ID=your-google-client-id
@@ -133,14 +133,14 @@ ZALO_APP_SECRET=your-zalo-app-secret
 
 ### Bước 5: Cấu hình cơ sở dữ liệu
 
+* **Sử dụng SQLite mặc định**: để trống toàn bộ `ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`. Django sẽ dùng `db.sqlite3` trong thư mục gốc.
+
 * **Sử dụng MySQL**
   1. Mở MySQL Client/Workbench và tạo cơ sở dữ liệu:
      ```sql
      CREATE DATABASE stdshop CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
      ```
-  2. Đặt `ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` và `DB_PORT` trong `.env`.
-
-* **Sử dụng SQLite (phát triển thử nghiệm nhanh)**: đặt `ENGINE=django.db.backends.sqlite3` và `DB_NAME` thành đường dẫn file SQLite. Ví dụ `DB_NAME=db.sqlite3`.
+  2. Đặt `ENGINE=django.db.backends.mysql` cùng `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` và `DB_PORT` trong `.env`.
 
 ### Bước 6: Khởi tạo database và tài khoản quản trị
 ```powershell

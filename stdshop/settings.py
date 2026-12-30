@@ -101,16 +101,30 @@ WSGI_APPLICATION = 'stdshop.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': os.environ.get('ENGINE') or 'django.db.backends.mysql',
-        'NAME': os.environ.get('DB_NAME') or 'stdshop',
-        'USER': os.environ.get('DB_USER') or 'root',
-        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
-        'HOST': os.environ.get('DB_HOST') or 'localhost',
-        'PORT': os.environ.get('DB_PORT') or '3306',
-    }
+DATABASE_ENV_KEYS = ('ENGINE', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'DB_HOST', 'DB_PORT')
+DATABASE_ENV = {
+    key: os.environ.get(key, '').strip()
+    for key in DATABASE_ENV_KEYS
 }
+
+if not any(DATABASE_ENV.values()):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': DATABASE_ENV['ENGINE'] or 'django.db.backends.mysql',
+            'NAME': DATABASE_ENV['DB_NAME'] or 'stdshop',
+            'USER': DATABASE_ENV['DB_USER'] or 'root',
+            'PASSWORD': DATABASE_ENV['DB_PASSWORD'],
+            'HOST': DATABASE_ENV['DB_HOST'] or 'localhost',
+            'PORT': DATABASE_ENV['DB_PORT'] or '3306',
+        }
+    }
 
 
 # Password validation
