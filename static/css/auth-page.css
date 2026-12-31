@@ -257,3 +257,7 @@
 .au-label-row label { margin-bottom: 0; }
 .au-forgot { font-size: .8rem; font-weight: 700; color: #00806e; text-decoration: none; }
 .au-forgot:hover { text-decoration: underline; }
+
+/* ---- Ô xác minh Cloudflare Turnstile ---- */
+.au-captcha { min-height: 65px; }          /* giữ chỗ trước khi ô tải xong để trang không bị giật */
+.au-captcha-note { margin-top: -6px; }
