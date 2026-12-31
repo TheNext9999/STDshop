@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.urls import path, include
 from django.contrib.auth import views as auth_views
+from django.views.generic import RedirectView
 from . import views
 from .password_reset import (
     StdPasswordResetView, StdPasswordResetDoneView,
@@ -69,6 +70,11 @@ urlpatterns = [
     path('admin-panel/badges/',           views.admin_badges,         name='admin_badges'),
 
     # ── Đăng nhập mạng xã hội (Google + Facebook qua django-allauth) ──────
+    # Các trang đăng nhập / đăng ký / quên mật khẩu RIÊNG của allauth được chuyển về trang của STDShop.
+    # Nếu để nguyên, bot có thể gửi thẳng vào đó để né captcha. (Đăng nhập Google vẫn dùng /accounts/google/...)
+    path('accounts/login/', RedirectView.as_view(pattern_name='login', query_string=True)),
+    path('accounts/signup/', RedirectView.as_view(pattern_name='register', query_string=True)),
+    path('accounts/password/reset/', RedirectView.as_view(pattern_name='password_reset', query_string=True)),
     path('accounts/', include('allauth.urls')),
 
     # ── Đăng nhập Zalo (viết thủ công vì allauth chưa hỗ trợ sẵn) ─────────

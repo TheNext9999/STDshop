@@ -264,3 +264,19 @@ else:
 # Thời gian hiệu lực của liên kết đặt lại mật khẩu (giây). Trước đây là 3 ngày (259200s),
 # rút còn 1 giờ cho an toàn hơn. Muốn đổi thì sửa số này (nên là bội số của 3600).
 PASSWORD_RESET_TIMEOUT = 3600
+
+# ============================================================
+#  CAPTCHA — Cloudflare Turnstile (chống bot cho đăng nhập, đăng ký, quên mật khẩu)
+#
+#  CÁCH BẬT: thêm 2 dòng sau vào file .env (lấy khóa tại dash.cloudflare.com -> Turnstile -> Add widget,
+#  ở mục Hostname nhớ thêm "localhost" và tên miền / địa chỉ ngrok bạn dùng):
+#      TURNSTILE_SITE_KEY=khoa-cong-khai
+#      TURNSTILE_SECRET_KEY=khoa-bi-mat
+#  Muốn thử nhanh trên máy cá nhân, dùng khóa thử nghiệm do Cloudflare cung cấp (luôn cho qua):
+#      TURNSTILE_SITE_KEY=1x00000000000000000000AA
+#      TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+#
+#  Chưa điền .env: captcha TỰ TẮT, các form chạy như bình thường.
+# ============================================================
+TURNSTILE_SITE_KEY = os.environ.get('TURNSTILE_SITE_KEY', '').strip()
+TURNSTILE_SECRET_KEY = os.environ.get('TURNSTILE_SECRET_KEY', '').strip()
