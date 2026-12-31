@@ -25,6 +25,9 @@ from django.core.mail import EmailMultiAlternatives
 from django.template import loader
 from django.urls import reverse_lazy
 
+from . import captcha
+from .captcha import client_ip as _client_ip      # dùng chung 1 hàm lấy IP với phần captcha
+
 logger = logging.getLogger(__name__)
 
 SITE_NAME = 'STDShop'
@@ -43,17 +46,6 @@ def _hit(key, window):
     except ValueError:                     # khóa vừa hết hạn đúng lúc
         cache.set(key, 1, window)
         return 1
-
-
-def _client_ip(request):
-    """Địa chỉ IP của người dùng. Chỉ tin X-Forwarded-For khi kết nối đến từ chính máy này
-    (VD ngrok chạy cục bộ), vì ngoài ra header đó có thể bị giả mạo."""
-    ip = request.META.get('REMOTE_ADDR', '')
-    if ip in ('127.0.0.1', '::1'):
-        forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
-        if forwarded:
-            return forwarded.split(',')[0].strip()
-    return ip
 
 
 def timeout_text():
@@ -142,7 +134,18 @@ class StdPasswordResetView(PasswordResetView):
             form = self.get_form()
             form.add_error(None, 'Bạn đã yêu cầu quá nhiều lần. Vui lòng thử lại sau ít phút.')
             return self.render_to_response(self.get_context_data(form=form), status=429)
+
+        captcha_ok, captcha_error = captcha.verify(request)      # Cloudflare Turnstile (tự tắt nếu chưa có khóa)
+        if not captcha_ok:
+            form = self.get_form()
+            form.add_error(None, captcha_error)
+            return self.render_to_response(self.get_context_data(form=form))
         return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx.update(captcha.context())
+        return ctx
 
     def form_valid(self, form):
         # domain lấy từ chính địa chỉ đang truy cập (localhost:8000, tên miền ngrok...) để liên kết

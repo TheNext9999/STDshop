@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.conf import settings
 
 from .models import *
+from . import captcha
 
 import json
 import os
@@ -175,10 +176,13 @@ def register(request):
     form = CreateUserForm()
     if request.method == 'POST':
         form = CreateUserForm(request.POST)
-        if form.is_valid():
+        captcha_ok, captcha_error = captcha.verify(request)      # Cloudflare Turnstile (tự tắt nếu chưa có khóa)
+        if not captcha_ok:
+            messages.error(request, captcha_error)
+        elif form.is_valid():
             form.save()
             return redirect('login')
-    context = {'form': form, 'active_tab': 'register', 'google_ready': _google_login_ready()}
+    context = {'form': form, 'active_tab': 'register', 'google_ready': _google_login_ready(), **captcha.context()}
     return render(request, 'shop/account/auth.html', context)
 
 
@@ -238,13 +242,18 @@ def loginPage(request):
         # ô nhập tên "email"; vẫn nhận "username" để tương thích với trang đăng nhập cũ
         login_email = (request.POST.get('email') or request.POST.get('username') or '').strip()
         password = request.POST.get('password') or ''
-        user = _authenticate_by_email(request, login_email, password)
-        if user is not None:
-            login(request, user)
-            return redirect('home')
-        messages.info(request, 'Email hoặc mật khẩu không đúng')
+        captcha_ok, captcha_error = captcha.verify(request)      # Cloudflare Turnstile (tự tắt nếu chưa có khóa)
+        if not captcha_ok:
+            messages.error(request, captcha_error)
+        else:
+            user = _authenticate_by_email(request, login_email, password)
+            if user is not None:
+                login(request, user)
+                return redirect('home')
+            messages.info(request, 'Email hoặc mật khẩu không đúng')
     return render(request, 'shop/account/auth.html', {
         'active_tab': 'login', 'login_email': login_email, 'google_ready': _google_login_ready(),
+        **captcha.context(),
     })
 
 
