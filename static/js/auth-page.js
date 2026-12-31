@@ -5,6 +5,12 @@
    kiểm tra xác nhận mật khẩu.
    ============================================================ */
 
+// ===== Cloudflare Turnstile =====
+// api.js của Cloudflare gọi hàm này khi tải xong. Có thể xảy ra trước hoặc sau khi trang dựng xong
+// nên lưu cờ và để phần khởi tạo bên dưới (renderCaptchas) tự gọi khi đã sẵn sàng.
+let renderCaptchas = null;
+window.onTurnstileLoad = function () { if (renderCaptchas) renderCaptchas(); };
+
 document.addEventListener('DOMContentLoaded', () => {
 
     const forms = {
@@ -47,6 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (title) title.textContent = TEXT[name].title;
             if (subtitle) subtitle.textContent = TEXT[name].subtitle;
             if (googleLabel) googleLabel.textContent = TEXT[name].google;
+        if (renderCaptchas) renderCaptchas();      // ô captcha của form vừa hiện ra
         }
 
         tabs.login.addEventListener('click', () => setTab('login'));
@@ -101,14 +108,53 @@ document.addEventListener('DOMContentLoaded', () => {
     submitForms.forEach(form => {
         form.addEventListener('submit', e => {
             if (form.dataset.submitting) { e.preventDefault(); return; }
+
+            // Captcha bật: chưa có mã xác minh thì chưa cho gửi (server cũng kiểm tra lại, đây chỉ để báo sớm)
+            const captchaHolder = form.querySelector('.au-captcha[data-sitekey]');
+            if (captchaHolder) {
+                const oldNote = form.querySelector('.au-captcha-note');
+                if (oldNote) oldNote.remove();
+                let problem = '';
+                if (!window.turnstile) {
+                    problem = 'Không tải được bộ xác minh Cloudflare. Hãy tắt trình chặn quảng cáo hoặc tải lại trang.';
+                } else {
+                    const tokenInput = form.querySelector('input[name="cf-turnstile-response"]');
+                    if (!tokenInput || !tokenInput.value) problem = 'Vui lòng chờ bộ xác minh hoàn tất (vài giây) rồi bấm lại.';
+                }
+                if (problem) {
+                    e.preventDefault();
+                    const note = document.createElement('p');
+                    note.className = 'au-error au-captcha-note';
+                    note.textContent = problem;
+                    captchaHolder.insertAdjacentElement('afterend', note);
+                    return;
+                }
+            }
+
             form.dataset.submitting = '1';
             const btn = form.querySelector('.au-submit');
             if (btn) btn.classList.add('is-loading');
         });
     });
+    // ===== 6. CLOUDFLARE TURNSTILE: vẽ ô xác minh cho form đang hiện =====
+    const widgetIds = new Map();
+    renderCaptchas = function () {
+        if (!window.turnstile) return;                       // Cloudflare chưa tải xong
+        submitForms.forEach(form => {
+            if (form.hidden || widgetIds.has(form)) return;  // form đang ẩn (tab kia) thì chờ tới khi hiện
+            const holder = form.querySelector('.au-captcha[data-sitekey]');
+            if (!holder) return;
+            widgetIds.set(form, window.turnstile.render(holder, {
+                sitekey: holder.dataset.sitekey, theme: 'light', size: 'flexible'
+            }));
+        });
+    };
+    renderCaptchas();     // Cloudflare có thể đã tải xong trước khi trang dựng xong
+
     // Bấm "Quay lại" của trình duyệt có thể khôi phục trang từ bộ nhớ đệm với nút đang xoay -> reset
     window.addEventListener('pageshow', e => {
         if (!e.persisted) return;
+        widgetIds.forEach(id => { if (window.turnstile) window.turnstile.reset(id); });   // mã cũ đã dùng rồi
         submitForms.forEach(form => {
             delete form.dataset.submitting;
             const btn = form.querySelector('.au-submit');
